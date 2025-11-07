@@ -1,5 +1,4 @@
 import EventCard from './EventCard';
-import { ScrollArea } from '@/components/ui/scroll-area';
 
 export interface Event {
   id: string;
@@ -30,23 +29,21 @@ export default function EventList({ events, selectedEventId, onEventSelect }: Ev
   }
 
   return (
-    <ScrollArea className="h-full">
-      <div className="p-4 space-y-3" data-testid="list-events">
-        {events.map((event) => (
-          <EventCard
-            key={event.id}
-            id={event.id}
-            title={event.title}
-            date={event.date}
-            time={event.time}
-            location={event.location}
-            description={event.description}
-            category={event.category}
-            isSelected={event.id === selectedEventId}
-            onClick={() => onEventSelect(event.id)}
-          />
-        ))}
-      </div>
-    </ScrollArea>
+    <div className="p-4 space-y-3 pb-8" data-testid="list-events">
+      {events.map((event) => (
+        <EventCard
+          key={event.id}
+          id={event.id}
+          title={event.title}
+          date={event.date}
+          time={event.time}
+          location={event.location}
+          description={event.description}
+          category={event.category}
+          isSelected={event.id === selectedEventId}
+          onClick={() => onEventSelect(event.id)}
+        />
+      ))}
+    </div>
   );
 }

@@ -26,6 +26,7 @@ export default function MapContainer({ events, selectedEventId, onEventSelect }:
   const map = useRef<mapboxgl.Map | null>(null);
   const markers = useRef<Map<string, mapboxgl.Marker>>(new Map());
   const [mapLoaded, setMapLoaded] = useState(false);
+  const resizeObserverRef = useRef<ResizeObserver | null>(null);
 
   useEffect(() => {
     if (!mapContainer.current) return;
@@ -52,9 +53,22 @@ export default function MapContainer({ events, selectedEventId, onEventSelect }:
       trackEvent('map_loaded', 'map', 'initial_load');
     });
 
+    resizeObserverRef.current = new ResizeObserver(() => {
+      if (map.current) {
+        map.current.resize();
+      }
+    });
+
+    if (mapContainer.current) {
+      resizeObserverRef.current.observe(mapContainer.current);
+    }
+
     return () => {
       markers.current.forEach(marker => marker.remove());
       markers.current.clear();
+      if (resizeObserverRef.current) {
+        resizeObserverRef.current.disconnect();
+      }
       map.current?.remove();
     };
   }, []);
