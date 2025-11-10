@@ -1,7 +1,9 @@
-import { Calendar, Clock, MapPin } from 'lucide-react';
+import { Calendar, Clock, MapPin, Navigation } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { trackEvent } from '@/lib/analytics';
+import { navigateToEvent } from '@/lib/navigation';
 
 interface EventCardProps {
   id: string;
@@ -11,6 +13,8 @@ interface EventCardProps {
   location: string;
   description: string;
   category: string;
+  latitude: number;
+  longitude: number;
   isSelected: boolean;
   onClick: () => void;
 }
@@ -23,12 +27,19 @@ export default function EventCard({
   location,
   description,
   category,
+  latitude,
+  longitude,
   isSelected,
   onClick
 }: EventCardProps) {
   const handleClick = () => {
     onClick();
     trackEvent('event_clicked', 'events', title);
+  };
+
+  const handleGetDirections = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    navigateToEvent({ latitude, longitude, eventTitle: title });
   };
 
   return (
@@ -68,6 +79,17 @@ export default function EventCard({
       <p className="mt-3 text-sm text-foreground/80 line-clamp-2" data-testid={`text-description-${id}`}>
         {description}
       </p>
+      
+      <Button
+        onClick={handleGetDirections}
+        variant="outline"
+        size="sm"
+        className="mt-4 w-full gap-2"
+        data-testid={`button-directions-${id}`}
+      >
+        <Navigation className="w-4 h-4" />
+        Get Directions
+      </Button>
     </Card>
   );
 }

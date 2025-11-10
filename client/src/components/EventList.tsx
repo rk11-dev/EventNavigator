@@ -8,6 +8,8 @@ export interface Event {
   location: string;
   description: string;
   category: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 interface EventListProps {
@@ -40,6 +42,8 @@ export default function EventList({ events, selectedEventId, onEventSelect }: Ev
           location={event.location}
           description={event.description}
           category={event.category}
+          latitude={(event as any).latitude}
+          longitude={(event as any).longitude}
           isSelected={event.id === selectedEventId}
           onClick={() => onEventSelect(event.id)}
         />

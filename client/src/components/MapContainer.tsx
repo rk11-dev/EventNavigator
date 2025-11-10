@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
 import { MapPin } from 'lucide-react';
 import { trackEvent } from '@/lib/analytics';
+import { navigateToEvent } from '@/lib/navigation';
 
 export interface Event {
   id: string;
@@ -114,13 +115,53 @@ export default function MapContainer({ events, selectedEventId, onEventSelect }:
         .setLngLat([event.longitude, event.latitude])
         .addTo(map.current!);
 
-      const popup = new mapboxgl.Popup({ offset: 25 }).setHTML(`
-        <div style="padding: 8px; max-width: 200px;">
-          <h3 style="font-weight: 600; margin-bottom: 4px;">${event.title}</h3>
-          <p style="font-size: 12px; color: #666; margin-bottom: 4px;">${event.date} at ${event.time}</p>
-          <p style="font-size: 12px; color: #666;">${event.location}</p>
-        </div>
-      `);
+      const popupContent = document.createElement('div');
+      popupContent.style.padding = '8px';
+      popupContent.style.maxWidth = '200px';
+      popupContent.innerHTML = `
+        <h3 style="font-weight: 600; margin-bottom: 4px;">${event.title}</h3>
+        <p style="font-size: 12px; color: #666; margin-bottom: 4px;">${event.date} at ${event.time}</p>
+        <p style="font-size: 12px; color: #666; margin-bottom: 8px;">${event.location}</p>
+      `;
+
+      const directionsBtn = document.createElement('button');
+      directionsBtn.textContent = '🧭 Get Directions';
+      directionsBtn.style.cssText = `
+        width: 100%;
+        padding: 6px 12px;
+        background-color: hsl(217, 91%, 60%);
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+      `;
+      
+      directionsBtn.addEventListener('mouseover', () => {
+        directionsBtn.style.backgroundColor = 'hsl(217, 91%, 50%)';
+      });
+      
+      directionsBtn.addEventListener('mouseout', () => {
+        directionsBtn.style.backgroundColor = 'hsl(217, 91%, 60%)';
+      });
+
+      directionsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        navigateToEvent({
+          latitude: event.latitude,
+          longitude: event.longitude,
+          eventTitle: event.title
+        });
+      });
+
+      popupContent.appendChild(directionsBtn);
+
+      const popup = new mapboxgl.Popup({ offset: 25 }).setDOMContent(popupContent);
 
       marker.setPopup(popup);
 
