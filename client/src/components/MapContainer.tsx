@@ -43,8 +43,8 @@ export default function MapContainer({ events, selectedEventId, onEventSelect }:
     map.current = new mapboxgl.Map({
       container: mapContainer.current,
       style: 'mapbox://styles/mapbox/streets-v12',
-      center: [-122.4194, 37.7749],
-      zoom: 12
+      center:  [77.09053, 28.496196],
+      zoom: 16
     });
 
     map.current.addControl(new mapboxgl.NavigationControl(), 'top-right');

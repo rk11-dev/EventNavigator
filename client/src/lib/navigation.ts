@@ -7,29 +7,54 @@ export interface NavigationParams {
 }
 
 export const navigateToEvent = ({ latitude, longitude, eventTitle }: NavigationParams) => {
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const isAndroid = /Android/.test(navigator.userAgent);
+  const destination = `${latitude},${longitude}`;
+  function openGoogleMaps(url: string, fallbackUrl: string) {
+    const timeout = setTimeout(() => {
+      window.location.href = fallbackUrl;
+    }, 1500);
+    window.location.href = url;
+    // If Google Maps app is installed, the browser will switch and timeout won't fire
+    // If not, after 1.5s, fallback to web URL
+    window.addEventListener('blur', () => clearTimeout(timeout), { once: true });
+  }
   if ('geolocation' in navigator) {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude: userLat, longitude: userLng } = position.coords;
-        
-        const destination = `${latitude},${longitude}`;
         const origin = `${userLat},${userLng}`;
-        
-        const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=driving`;
-        
-        trackEvent('navigation_requested', 'navigation', eventTitle);
-        
-        window.open(googleMapsUrl, '_blank');
+        if (isIOS) {
+          const googleMapsAppUrl = `comgooglemaps://?saddr=${origin}&daddr=${destination}&directionsmode=driving`;
+          const googleMapsWebUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=driving`;
+          trackEvent('navigation_requested', 'navigation', eventTitle);
+          openGoogleMaps(googleMapsAppUrl, googleMapsWebUrl);
+        } else if (isAndroid) {
+          const mapsUrl = `intent://maps.google.com/maps?daddr=${destination}&saddr=${origin}#Intent;package=com.google.android.apps.maps;scheme=https;end`;
+          trackEvent('navigation_requested', 'navigation', eventTitle);
+          window.location.href = mapsUrl;
+        } else {
+          const mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=driving`;
+          trackEvent('navigation_requested', 'navigation', eventTitle);
+          window.location.href = mapsUrl;
+        }
       },
       (error) => {
         console.warn('Geolocation error:', error.message);
-        
-        const destination = `${latitude},${longitude}`;
-        const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${destination}`;
-        
-        trackEvent('navigation_requested_no_location', 'navigation', eventTitle);
-        
-        window.open(googleMapsUrl, '_blank');
+        if (isIOS) {
+          const googleMapsAppUrl = `comgooglemaps://?daddr=${destination}&directionsmode=driving`;
+          const googleMapsWebUrl = `https://www.google.com/maps/search/?api=1&query=${destination}`;
+          trackEvent('navigation_requested_no_location', 'navigation', eventTitle);
+          openGoogleMaps(googleMapsAppUrl, googleMapsWebUrl);
+        } else if (isAndroid) {
+          const mapsUrl = `intent://maps.google.com/maps?daddr=${destination}#Intent;package=com.google.android.apps.maps;scheme=https;end`;
+          trackEvent('navigation_requested_no_location', 'navigation', eventTitle);
+          window.location.href = mapsUrl;
+        } else {
+          const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${destination}`;
+          trackEvent('navigation_requested_no_location', 'navigation', eventTitle);
+          window.location.href = mapsUrl;
+        }
       },
       {
         enableHighAccuracy: true,
@@ -38,11 +63,19 @@ export const navigateToEvent = ({ latitude, longitude, eventTitle }: NavigationP
       }
     );
   } else {
-    const destination = `${latitude},${longitude}`;
-    const googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${destination}`;
-    
-    trackEvent('navigation_requested_no_geolocation', 'navigation', eventTitle);
-    
-    window.open(googleMapsUrl, '_blank');
+    if (isIOS) {
+      const googleMapsAppUrl = `comgooglemaps://?daddr=${destination}&directionsmode=driving`;
+      const googleMapsWebUrl = `https://www.google.com/maps/search/?api=1&query=${destination}`;
+      trackEvent('navigation_requested_no_geolocation', 'navigation', eventTitle);
+      openGoogleMaps(googleMapsAppUrl, googleMapsWebUrl);
+    } else if (isAndroid) {
+      const mapsUrl = `intent://maps.google.com/maps?daddr=${destination}#Intent;package=com.google.android.apps.maps;scheme=https;end`;
+      trackEvent('navigation_requested_no_geolocation', 'navigation', eventTitle);
+      window.location.href = mapsUrl;
+    } else {
+      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${destination}`;
+      trackEvent('navigation_requested_no_geolocation', 'navigation', eventTitle);
+      window.location.href = mapsUrl;
+    }
   }
 };
