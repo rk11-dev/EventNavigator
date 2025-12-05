@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useImperativeHandle, forwardRef } from 'react';
 import mapboxgl from 'mapbox-gl';
-import { MapPin } from 'lucide-react';
+import { MapPin, RotateCcw } from 'lucide-react';
 import { trackEvent } from '@/lib/analytics';
 import { navigateToEvent } from '@/lib/navigation';
+import { Button } from '@/components/ui/button';
 
 export interface Event {
   id: string;
@@ -22,12 +23,103 @@ interface MapContainerProps {
   onEventSelect: (eventId: string) => void;
 }
 
-export default function MapContainer({ events, selectedEventId, onEventSelect }: MapContainerProps) {
+export interface MapContainerRef {
+  showRoute: (latitude: number, longitude: number, title: string) => void;
+  clearRoute: () => void;
+}
+
+const MapContainer = forwardRef<MapContainerRef, MapContainerProps>(({ events, selectedEventId, onEventSelect }, ref) => {
+  const userLocationMarker = useRef<mapboxgl.Marker | null>(null);
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const markers = useRef<Map<string, mapboxgl.Marker>>(new Map());
   const [mapLoaded, setMapLoaded] = useState(false);
+  const [routeVisible, setRouteVisible] = useState(false);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
+
+  const clearRoute = () => {
+    if (map.current?.getSource('route')) {
+      map.current.removeLayer('route');
+      map.current.removeSource('route');
+      setRouteVisible(false);
+    }
+    // Clear the selected event (remove pin highlight)
+    onEventSelect('');
+  };
+
+  const showRouteOnMap = (latitude: number, longitude: number, title: string) => {
+    if ('geolocation' in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude: userLat, longitude: userLng } = position.coords;
+          if (map.current) {
+            const routeUrl = `https://api.mapbox.com/directions/v5/mapbox/driving/${userLng},${userLat};${longitude},${latitude}?geometries=geojson&access_token=${mapboxgl.accessToken}`;
+            
+            fetch(routeUrl)
+              .then(response => response.json())
+              .then(data => {
+                if (data.routes && data.routes.length > 0) {
+                  const route = data.routes[0].geometry;
+                  
+                  // Remove existing route if any
+                  clearRoute();
+                  
+                  // Add route to map
+                  map.current?.addSource('route', {
+                    type: 'geojson',
+                    data: {
+                      type: 'Feature',
+                      properties: {},
+                      geometry: route
+                    }
+                  });
+                  
+                  map.current?.addLayer({
+                    id: 'route',
+                    type: 'line',
+                    source: 'route',
+                    layout: {
+                      'line-join': 'round',
+                      'line-cap': 'round'
+                    },
+                    paint: {
+                      'line-color': '#3b82f6',
+                      'line-width': 4,
+                      'line-opacity': 0.8
+                    }
+                  });
+                  
+                  // Fit map to show route
+                  const coordinates = route.coordinates;
+                  const bounds = coordinates.reduce((bounds: mapboxgl.LngLatBounds, coord: [number, number]) => {
+                    return bounds.extend(coord as [number, number]);
+                  }, new mapboxgl.LngLatBounds(coordinates[0], coordinates[0]));
+                  
+                  map.current?.fitBounds(bounds, { padding: 50 });
+                  setRouteVisible(true);
+                  trackEvent('route_shown_from_list', 'map', title);
+                }
+              })
+              .catch(error => {
+                console.error('Error fetching route:', error);
+              });
+          }
+        },
+        (error) => {
+          console.warn('Could not get user location:', error.message);
+          alert('Please enable location access to show the route.');
+        },
+        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+      );
+    } else {
+      alert('Geolocation is not supported by your browser.');
+    }
+  };
+
+  useImperativeHandle(ref, () => ({
+    showRoute: showRouteOnMap,
+    clearRoute
+  }));
 
   useEffect(() => {
     if (!mapContainer.current) return;
@@ -52,6 +144,30 @@ export default function MapContainer({ events, selectedEventId, onEventSelect }:
     map.current.on('load', () => {
       setMapLoaded(true);
       trackEvent('map_loaded', 'map', 'initial_load');
+
+        // Get and show user's current location
+        if ('geolocation' in navigator) {
+          navigator.geolocation.getCurrentPosition(
+            (position) => {
+              const { latitude, longitude } = position.coords;
+              const el = document.createElement('div');
+              el.style.width = '24px';
+              el.style.height = '24px';
+              el.style.background = 'radial-gradient(circle at 8px 8px, #2563eb 0%, #60a5fa 80%)';
+              el.style.borderRadius = '50%';
+              el.style.border = '2px solid #2563eb';
+              el.style.boxShadow = '0 2px 6px rgba(0,0,0,0.2)';
+              el.title = 'Your Location';
+              userLocationMarker.current = new mapboxgl.Marker(el)
+                .setLngLat([longitude, latitude])
+                .addTo(map.current!);
+            },
+            (error) => {
+              console.warn('Could not get user location:', error.message);
+            },
+            { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+          );
+        }
     });
 
     resizeObserverRef.current = new ResizeObserver(() => {
@@ -67,6 +183,10 @@ export default function MapContainer({ events, selectedEventId, onEventSelect }:
     return () => {
       markers.current.forEach(marker => marker.remove());
       markers.current.clear();
+      if (userLocationMarker.current) {
+        userLocationMarker.current.remove();
+        userLocationMarker.current = null;
+      }
       if (resizeObserverRef.current) {
         resizeObserverRef.current.disconnect();
       }
@@ -124,8 +244,117 @@ export default function MapContainer({ events, selectedEventId, onEventSelect }:
         <p style="font-size: 12px; color: #666; margin-bottom: 8px;">${event.location}</p>
       `;
 
+      // Show route on current map button
+      const showRouteBtn = document.createElement('button');
+      showRouteBtn.textContent = '🗺️ Show Route';
+      showRouteBtn.style.cssText = `
+        width: 100%;
+        padding: 6px 12px;
+        background-color: hsl(142, 76%, 36%);
+        color: white;
+        border: none;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        margin-bottom: 6px;
+      `;
+      
+      showRouteBtn.addEventListener('mouseover', () => {
+        showRouteBtn.style.backgroundColor = 'hsl(142, 76%, 30%)';
+      });
+      
+      showRouteBtn.addEventListener('mouseout', () => {
+        showRouteBtn.style.backgroundColor = 'hsl(142, 76%, 36%)';
+      });
+
+      showRouteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if ('geolocation' in navigator) {
+          navigator.geolocation.getCurrentPosition(
+            (position) => {
+              const { latitude: userLat, longitude: userLng } = position.coords;
+              // Add route layer on the map
+              if (map.current) {
+                const routeUrl = `https://api.mapbox.com/directions/v5/mapbox/driving/${userLng},${userLat};${event.longitude},${event.latitude}?geometries=geojson&access_token=${mapboxgl.accessToken}`;
+                
+                fetch(routeUrl)
+                  .then(response => response.json())
+                  .then(data => {
+                    if (data.routes && data.routes.length > 0) {
+                      const route = data.routes[0].geometry;
+                      
+                      // Remove existing route if any
+                      if (map.current?.getSource('route')) {
+                        map.current.removeLayer('route');
+                        map.current.removeSource('route');
+                      }
+                      
+                      // Add route to map
+                      map.current?.addSource('route', {
+                        type: 'geojson',
+                        data: {
+                          type: 'Feature',
+                          properties: {},
+                          geometry: route
+                        }
+                      });
+                      
+                      map.current?.addLayer({
+                        id: 'route',
+                        type: 'line',
+                        source: 'route',
+                        layout: {
+                          'line-join': 'round',
+                          'line-cap': 'round'
+                        },
+                        paint: {
+                          'line-color': '#3b82f6',
+                          'line-width': 4,
+                          'line-opacity': 0.8
+                        }
+                      });
+                      
+                      // Fit map to show route
+                      const coordinates = route.coordinates;
+                      const bounds = coordinates.reduce((bounds: mapboxgl.LngLatBounds, coord: [number, number]) => {
+                        return bounds.extend(coord as [number, number]);
+                      }, new mapboxgl.LngLatBounds(coordinates[0], coordinates[0]));
+                      
+                      map.current?.fitBounds(bounds, { padding: 50 });
+                      trackEvent('route_shown_on_map', 'map', event.title);
+                      setRouteVisible(true);
+                      
+                      // Close the popup after route is loaded
+                      const activeMarker = markers.current.get(event.id);
+                      if (activeMarker && activeMarker.getPopup()?.isOpen()) {
+                        activeMarker.togglePopup();
+                      }
+                    }
+                  })
+                  .catch(error => {
+                    console.error('Error fetching route:', error);
+                  });
+              }
+            },
+            (error) => {
+              console.warn('Could not get user location:', error.message);
+              alert('Please enable location access to show the route.');
+            },
+            { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+          );
+        } else {
+          alert('Geolocation is not supported by your browser.');
+        }
+      });
+
+      // Open in Google Maps button
       const directionsBtn = document.createElement('button');
-      directionsBtn.textContent = '🧭 Get Directions';
+      directionsBtn.textContent = '🧭 Open in Google Maps';
       directionsBtn.style.cssText = `
         width: 100%;
         padding: 6px 12px;
@@ -159,6 +388,7 @@ export default function MapContainer({ events, selectedEventId, onEventSelect }:
         });
       });
 
+      popupContent.appendChild(showRouteBtn);
       popupContent.appendChild(directionsBtn);
 
       const popup = new mapboxgl.Popup({ offset: 25 }).setDOMContent(popupContent);
@@ -217,6 +447,24 @@ export default function MapContainer({ events, selectedEventId, onEventSelect }:
   }
 
   return (
-    <div ref={mapContainer} className="w-full h-full" data-testid="map-container" />
+    <div className="relative w-full h-full">
+      <div ref={mapContainer} className="w-full h-full" data-testid="map-container" />
+      {routeVisible && (
+        <Button
+          onClick={clearRoute}
+          variant="secondary"
+          size="icon"
+          className="clear-route-btn shadow-lg"
+          title="Clear Route"
+          style={{ zIndex: 99 }}
+        >
+          <RotateCcw className="w-4 h-4" />
+        </Button>
+      )}
+    </div>
   );
-}
+});
+
+MapContainer.displayName = 'MapContainer';
+
+export default MapContainer;

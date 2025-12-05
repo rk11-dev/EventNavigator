@@ -17,6 +17,7 @@ interface EventCardProps {
   longitude: number;
   isSelected: boolean;
   onClick: () => void;
+  onShowRoute?: (latitude: number, longitude: number, title: string) => void;
 }
 
 export default function EventCard({
@@ -30,7 +31,8 @@ export default function EventCard({
   latitude,
   longitude,
   isSelected,
-  onClick
+  onClick,
+  onShowRoute
 }: EventCardProps) {
   const handleClick = () => {
     onClick();
@@ -40,6 +42,13 @@ export default function EventCard({
   const handleGetDirections = (e: React.MouseEvent) => {
     e.stopPropagation();
     navigateToEvent({ latitude, longitude, eventTitle: title });
+  };
+
+  const handleShowRoute = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (onShowRoute) {
+      onShowRoute(latitude, longitude, title);
+    }
   };
 
   return (
@@ -80,16 +89,30 @@ export default function EventCard({
         {description}
       </p>
       
-      <Button
-        onClick={handleGetDirections}
-        variant="outline"
-        size="sm"
-        className="mt-4 w-full gap-2"
-        data-testid={`button-directions-${id}`}
-      >
-        <Navigation className="w-4 h-4" />
-        Get Directions
-      </Button>
+      <div className="mt-4 flex gap-2">
+        {onShowRoute && (
+          <Button
+            onClick={handleShowRoute}
+            variant="default"
+            size="sm"
+            className="flex-1 gap-2"
+            data-testid={`button-show-route-${id}`}
+          >
+            <MapPin className="w-4 h-4" />
+            Show Route
+          </Button>
+        )}
+        <Button
+          onClick={handleGetDirections}
+          variant="outline"
+          size="sm"
+          className="flex-1 gap-2"
+          data-testid={`button-directions-${id}`}
+        >
+          <Navigation className="w-4 h-4" />
+          Google Maps
+        </Button>
+      </div>
     </Card>
   );
 }

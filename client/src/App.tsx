@@ -15,7 +15,9 @@ function Router() {
   
   return (
     <Switch>
-      <Route path="/" component={Home} />
+      <Route path="/" component={() => { window.location.replace("/navi"); return null; }} />
+      <Route path="/navi" component={Home} />
+      <Route path="/navi/" component={Home} />
       <Route component={NotFound} />
     </Switch>
   );

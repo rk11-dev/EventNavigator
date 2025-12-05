@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import Header from '@/components/Header';
-import MapContainer from '@/components/MapContainer';
+import MapContainer, { MapContainerRef } from '@/components/MapContainer';
 import EventList from '@/components/EventList';
 import { ChevronDown } from 'lucide-react';
 
@@ -86,6 +86,13 @@ const mockEvents = [
 
 export default function Home() {
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const mapRef = useRef<MapContainerRef>(null);
+
+  const handleShowRoute = (latitude: number, longitude: number, title: string) => {
+    mapRef.current?.showRoute(latitude, longitude, title);
+    // Scroll to map
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
     <div className="flex flex-col h-screen w-full overflow-hidden">
@@ -94,6 +101,7 @@ export default function Home() {
       <div className="flex-1 overflow-y-auto snap-y snap-mandatory">
         <div className="h-[70vh] md:h-[70vh] min-h-[400px] snap-start relative">
           <MapContainer
+            ref={mapRef}
             events={mockEvents}
             selectedEventId={selectedEventId}
             onEventSelect={setSelectedEventId}
@@ -113,6 +121,7 @@ export default function Home() {
             events={mockEvents}
             selectedEventId={selectedEventId}
             onEventSelect={setSelectedEventId}
+            onShowRoute={handleShowRoute}
           />
         </div>
       </div>

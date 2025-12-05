@@ -353,3 +353,19 @@
     inset: -1px;
   }
 }
+
+/* Clear Route Button Styles */
+.clear-route-btn {
+  top: -5.5vh;
+  left: 95vw;
+  background-color: rgb(86, 154, 247);
+  border-color: rgb(40, 103, 236);
+  z-index: 99;
+}
+
+@media (max-width: 640px) {
+  .clear-route-btn {
+    top: -6vh;
+    left: 90vw;
+  }
+}

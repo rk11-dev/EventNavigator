@@ -16,9 +16,10 @@ interface EventListProps {
   events: Event[];
   selectedEventId: string | null;
   onEventSelect: (eventId: string) => void;
+  onShowRoute?: (latitude: number, longitude: number, title: string) => void;
 }
 
-export default function EventList({ events, selectedEventId, onEventSelect }: EventListProps) {
+export default function EventList({ events, selectedEventId, onEventSelect, onShowRoute }: EventListProps) {
   if (events.length === 0) {
     return (
       <div className="h-full flex items-center justify-center p-6">
@@ -46,6 +47,7 @@ export default function EventList({ events, selectedEventId, onEventSelect }: Ev
           longitude={(event as any).longitude}
           isSelected={event.id === selectedEventId}
           onClick={() => onEventSelect(event.id)}
+          onShowRoute={onShowRoute}
         />
       ))}
     </div>

@@ -12,9 +12,9 @@ export const navigateToEvent = ({ latitude, longitude, eventTitle }: NavigationP
   const destination = `${latitude},${longitude}`;
   function openGoogleMaps(url: string, fallbackUrl: string) {
     const timeout = setTimeout(() => {
-      window.location.href = fallbackUrl;
+      window.open(fallbackUrl, '_blank');
     }, 1500);
-    window.location.href = url;
+    window.open(url, '_blank');
     // If Google Maps app is installed, the browser will switch and timeout won't fire
     // If not, after 1.5s, fallback to web URL
     window.addEventListener('blur', () => clearTimeout(timeout), { once: true });
@@ -32,11 +32,11 @@ export const navigateToEvent = ({ latitude, longitude, eventTitle }: NavigationP
         } else if (isAndroid) {
           const mapsUrl = `intent://maps.google.com/maps?daddr=${destination}&saddr=${origin}#Intent;package=com.google.android.apps.maps;scheme=https;end`;
           trackEvent('navigation_requested', 'navigation', eventTitle);
-          window.location.href = mapsUrl;
+          window.open(mapsUrl, '_blank');
         } else {
           const mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=driving`;
           trackEvent('navigation_requested', 'navigation', eventTitle);
-          window.location.href = mapsUrl;
+          window.open(mapsUrl, '_blank');
         }
       },
       (error) => {
@@ -49,11 +49,11 @@ export const navigateToEvent = ({ latitude, longitude, eventTitle }: NavigationP
         } else if (isAndroid) {
           const mapsUrl = `intent://maps.google.com/maps?daddr=${destination}#Intent;package=com.google.android.apps.maps;scheme=https;end`;
           trackEvent('navigation_requested_no_location', 'navigation', eventTitle);
-          window.location.href = mapsUrl;
+          window.open(mapsUrl, '_blank');
         } else {
           const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${destination}`;
           trackEvent('navigation_requested_no_location', 'navigation', eventTitle);
-          window.location.href = mapsUrl;
+          window.open(mapsUrl, '_blank');
         }
       },
       {
@@ -71,11 +71,11 @@ export const navigateToEvent = ({ latitude, longitude, eventTitle }: NavigationP
     } else if (isAndroid) {
       const mapsUrl = `intent://maps.google.com/maps?daddr=${destination}#Intent;package=com.google.android.apps.maps;scheme=https;end`;
       trackEvent('navigation_requested_no_geolocation', 'navigation', eventTitle);
-      window.location.href = mapsUrl;
+      window.open(mapsUrl, '_blank');
     } else {
       const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${destination}`;
       trackEvent('navigation_requested_no_geolocation', 'navigation', eventTitle);
-      window.location.href = mapsUrl;
+      window.open(mapsUrl, '_blank');
     }
   }
 };
