@@ -1,0 +1,83 @@
+[
+  {
+    "id": "1",
+    "title": "KhoKho Ground",
+    "date": "Jan 10, 2026",
+    "time": "9:00 AM",
+    "location": "KhoKho Ground",
+    "description": "KhoKho Ground",
+    "latitude": 18.544197,
+    "longitude": 73.806541,
+    "category": "Admin"
+  },
+  {
+    "id": "2",
+    "title": "Registration Desk",
+    "date": "Jan 10, 2026",
+    "time": "9:00 AM",
+    "location": "Registration Desk",
+    "description": "Registration Desk",
+    "latitude": 18.544058,
+    "longitude": 73.806587,
+    "category": "Admin",
+    "markerType": "registration"
+  },
+  {
+    "id": "3",
+    "title": "Food Stalls",
+    "date": "Jan 10, 2026",
+    "time": "9:00 AM",
+    "location": "Food Stalls",
+    "description": "Taste the best cuisine from top local restaurants.",
+    "latitude": 18.545097,
+    "longitude": 73.805786,
+    "category": "Food"
+  },
+  {
+    "id": "4",
+    "title": "SMT. Indrani Balan science activity centre",
+    "date": "Jan 10, 2026",
+    "time": "9:00 AM",
+    "location": "SMT. Indrani Balan science activity centre",
+    "description": "SMT. Indrani Balan science activity centre",
+    "latitude": 18.546158,
+    "longitude": 73.806015,
+    "markerType": "speaker",
+    "category": "Talks"
+  },
+  {
+    "id": "5",
+    "title": "Amphitheatre",
+    "date": "Jan 10, 2026",
+    "time": "9:00 AM",
+    "location": "Amphitheatre",
+    "description": "Amphitheatre",
+    "latitude": 18.546185,
+    "longitude": 73.806198,
+    "category": "Talks",
+    "markerType": "amphitheatre"
+  },
+  {
+    "id": "6",
+    "title": "Sir C V Raman auditorium",
+    "date": "Jan 10, 2026",
+    "time": "9:00 AM",
+    "location": "Sir C V Raman auditorium",
+    "description": "SMT. Indrani Balan science activity centre",
+    "latitude": 18.547935,
+    "longitude": 73.806046,
+    "category": "Talks"
+  },
+  {
+    "id": "7",
+    "title": "IISER Front Gate",
+    "date": "Jan 10, 2026",
+    "time": "9:00 AM",
+    "location": "IISER Front Gate",
+    "description": "IISER Front Gate",
+    "latitude": 18.550139911204,
+    "longitude": 73.80682765320162,
+    "markerType": "gate",
+    "category": "Talks"
+  }
+]
